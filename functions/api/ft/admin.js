@@ -1,0 +1,87 @@
+import { json, isAdmin, publicQuestion, SCHEMA, SEED, QID_RE } from '../../../lib/ft/shared.js';
+
+async function overview(db) {
+  const state = await db.prepare('SELECT question_id, is_open, changed_at FROM ft_state WHERE id = 1').first();
+  const { results: questions } = await db.prepare('SELECT * FROM ft_questions ORDER BY pos').all();
+  const { results: counts } = await db.prepare('SELECT question_id, COUNT(*) AS n FROM ft_answers GROUP BY question_id').all();
+  const people = await db.prepare('SELECT COUNT(DISTINCT uid) AS n FROM ft_answers').first();
+  const byId = Object.fromEntries(counts.map((c) => [c.question_id, c.n]));
+  return {
+    active: state?.question_id || null, open: Boolean(state?.is_open), changedAt: state?.changed_at || null,
+    people: people?.n || 0,
+    questions: questions.map((q) => ({ ...publicQuestion(q), answers: byId[q.id] || 0 })),
+  };
+}
+
+// GET /api/ft/admin: list of questions with answer counts.
+export async function onRequestGet({ request, env }) {
+  if (!isAdmin(request, env)) return json({ error: 'forbidden' }, 403);
+  if (!env.FT_DB) return json({ error: 'no database' }, 503);
+  try { return json(await overview(env.FT_DB)); } catch { return json({ error: 'not initialised', hint: 'POST {"action":"init"}' }, 409); }
+}
+
+// POST /api/ft/admin {action, ...}: init | activate | open | close | next | off | options | wipe
+export async function onRequestPost({ request, env }) {
+  if (!isAdmin(request, env)) return json({ error: 'forbidden' }, 403);
+  if (!env.FT_DB) return json({ error: 'no database' }, 503);
+  const db = env.FT_DB;
+  let body;
+  try { body = await request.json(); } catch { return json({ error: 'bad json' }, 400); }
+  const now = new Date().toISOString();
+  const setState = (qid, open) =>
+    db.prepare('UPDATE ft_state SET question_id = ?, is_open = ?, changed_at = ? WHERE id = 1').bind(qid, open ? 1 : 0, now).run();
+
+  switch (body?.action) {
+    case 'init': {
+      await db.batch(SCHEMA.map((sql) => db.prepare(sql)));
+      await db.prepare('INSERT OR IGNORE INTO ft_state (id, question_id, is_open, changed_at) VALUES (1, NULL, 0, ?)').bind(now).run();
+      await db.batch(SEED.map(([id, pos, title, text, type, options, max, seconds]) =>
+        db.prepare('INSERT OR IGNORE INTO ft_questions (id, pos, title, text, type, options, max_choices, seconds) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+          .bind(id, pos, title, text, type, JSON.stringify(options), max, seconds)));
+      break;
+    }
+    case 'activate': {
+      if (!QID_RE.test(String(body.id || ''))) return json({ error: 'bad id' }, 400);
+      const q = await db.prepare('SELECT id FROM ft_questions WHERE id = ?').bind(body.id).first();
+      if (!q) return json({ error: 'unknown question' }, 404);
+      await setState(q.id, true);
+      break;
+    }
+    case 'open':
+    case 'close': {
+      await db.prepare('UPDATE ft_state SET is_open = ?, changed_at = ? WHERE id = 1').bind(body.action === 'open' ? 1 : 0, now).run();
+      break;
+    }
+    case 'next': {
+      const state = await db.prepare('SELECT question_id FROM ft_state WHERE id = 1').first();
+      const cur = state?.question_id
+        ? await db.prepare('SELECT pos FROM ft_questions WHERE id = ?').bind(state.question_id).first()
+        : null;
+      const nxt = await db.prepare('SELECT id FROM ft_questions WHERE pos > ? ORDER BY pos LIMIT 1').bind(cur?.pos ?? 0).first();
+      if (!nxt) return json({ error: 'no more questions' }, 409);
+      await setState(nxt.id, true);
+      break;
+    }
+    case 'off': {
+      await setState(null, false);
+      break;
+    }
+    case 'options': {
+      // Used before the last question: options come from the grouped answers to the first one.
+      if (!QID_RE.test(String(body.id || '')) || !Array.isArray(body.options)) return json({ error: 'bad input' }, 400);
+      const options = body.options.map((o) => String(o).trim().slice(0, 80)).filter(Boolean).slice(0, 8);
+      if (options.length < 2) return json({ error: 'need 2-8 options' }, 400);
+      await db.prepare('UPDATE ft_questions SET options = ? WHERE id = ?').bind(JSON.stringify(options), body.id).run();
+      break;
+    }
+    case 'wipe': {
+      if (body.confirm !== 'WIPE') return json({ error: 'send confirm: "WIPE"' }, 400);
+      await db.prepare('DELETE FROM ft_answers').run();
+      await setState(null, false);
+      break;
+    }
+    default:
+      return json({ error: 'unknown action' }, 400);
+  }
+  return json(await overview(db));
+}

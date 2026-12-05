@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#201B20">
+  <title>Architektura na fast tracku</title>
+  <link rel="icon" href="/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Tomorrow:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/ft/app.css">
+  <script defer src="/ft/app.js"></script>
+  <script defer src="/ft/vendor/alpine-3.17.6.min.js"></script>
+</head>
+<body>
+<main class="app" x-data="ft" x-cloak>
+
+  <header class="bar" x-show="loggedIn">
+    <div class="who"><span x-text="nick"></span> <span x-text="'#' + tag"></span></div>
+    <button class="link" type="button" @click="logout()">Wyloguj</button>
+  </header>
+
+  <!-- 1. wejście -->
+  <section class="view" x-show="view === 'login'">
+    <img class="logo" src="/ft/logo.svg" alt="Patoarchitekci" width="132" height="150">
+    <h1>Architektura<br><span class="pill">na fast tracku</span></h1>
+    <form @submit.prevent="login()">
+      <label for="nick">Twoja ksywa</label>
+      <input id="nick" type="text" x-model="draftNick" maxlength="24" autocomplete="nickname" autocapitalize="words" placeholder="np. Kasia z DevOps" required>
+      <button class="btn" type="submit" :disabled="!draftNick.trim()">Wchodzę</button>
+    </form>
+    <p class="hint">Bez maila i bez hasła. Ksywa trafia na ekran na sali.</p>
+  </section>
+
+  <!-- 2. czekanie -->
+  <section class="view center" x-show="view === 'wait'">
+    <h2>Zaraz będzie pytanie</h2>
+    <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <p class="hint">Patrz na ekran na sali.</p>
+  </section>
+
+  <!-- 3 i 4. pytanie -->
+  <section class="view" x-show="view === 'question'">
+    <template x-if="question">
+      <div>
+        <span class="pill" x-text="'Pytanie ' + question.pos"></span>
+        <h2 x-text="question.text"></h2>
+
+        <div x-show="question.type === 'open'">
+          <textarea x-model="text" maxlength="280" placeholder="Twoja odpowiedź..." aria-label="Twoja odpowiedź"></textarea>
+          <div class="count" x-text="text.length + ' / 280'"></div>
+        </div>
+
+        <div class="opts" x-show="question.type !== 'open'">
+          <template x-for="(option, i) in question.options" :key="i">
+            <button class="opt" type="button" :class="{ on: picked.includes(i) }" :aria-pressed="picked.includes(i)"
+                    :disabled="question.type === 'multi' && !picked.includes(i) && picked.length >= question.max"
+                    @click="toggle(i)">
+              <b x-text="String.fromCharCode(65 + i)"></b><span x-text="option"></span>
+            </button>
+          </template>
+          <div class="count" x-show="question.type === 'multi'" x-text="'wybrano ' + picked.length + ' z ' + question.max"></div>
+        </div>
+
+        <p class="err" x-show="error" x-text="error" role="alert"></p>
+        <button class="btn" type="button" :disabled="!canSend" @click="send()" x-text="sending ? 'Wysyłam...' : 'Wyślij'"></button>
+      </div>
+    </template>
+  </section>
+
+  <!-- 5. wysłane -->
+  <section class="view center" x-show="view === 'sent'">
+    <div class="tick" aria-hidden="true">✓</div>
+    <h2>Mamy to. Dzięki!</h2>
+    <p class="hint" style="margin:0">Twoja odpowiedź:</p>
+    <div class="mine" x-text="mineText"></div>
+    <button class="btn ghost" type="button" x-show="open" @click="edit()">Zmień odpowiedź</button>
+    <p class="hint">Patrz na ekran na sali.</p>
+  </section>
+
+  <!-- pytanie zamknięte, bez odpowiedzi -->
+  <section class="view center" x-show="view === 'closed'">
+    <h2>Czas minął</h2>
+    <p class="hint">To pytanie jest już zamknięte. Zaraz będzie następne.</p>
+  </section>
+
+  <p class="err" x-show="offline && loggedIn" role="status">Brak połączenia. Próbuję dalej...</p>
+</main>
+</body>
+</html>

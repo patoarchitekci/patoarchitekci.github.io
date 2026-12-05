@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Fast track: panel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Tomorrow:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/ft/app.css">
+  <script defer src="/ft/panel/panel.js"></script>
+  <script defer src="/ft/vendor/alpine-3.17.6.min.js"></script>
+</head>
+<body>
+<main class="app" x-data="panel" x-cloak>
+  <header class="bar">
+    <div class="who">Panel <span x-show="data" x-text="data ? '· osoby: ' + data.people : ''"></span></div>
+    <button class="link" type="button" x-show="key" @click="forget()">Zapomnij klucz</button>
+  </header>
+
+  <section class="view" x-show="!key">
+    <form @submit.prevent="save()">
+      <label for="key">Klucz prowadzącego</label>
+      <input id="key" type="text" x-model="draft" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      <button class="btn" type="submit">Dalej</button>
+    </form>
+  </section>
+
+  <section class="view" x-show="key">
+    <p class="err" x-show="error" x-text="error" role="alert"></p>
+    <button class="btn ghost" type="button" x-show="needsInit" @click="act({ action: 'init' })">Utwórz tabele i pytania</button>
+
+    <template x-if="data">
+      <div>
+        <div class="two">
+          <button class="btn" type="button" style="margin-top:0" @click="act({ action: 'next' })">Dalej →</button>
+          <button class="btn ghost" type="button" style="margin-top:0" :disabled="!data.active"
+                  @click="act({ action: data.open ? 'close' : 'open' })" x-text="data.open ? 'Zamknij' : 'Otwórz'"></button>
+        </div>
+        <div class="rows">
+          <template x-for="q in data.questions" :key="q.id">
+            <button class="row" type="button" :class="{ on: q.id === data.active }" @click="act({ action: 'activate', id: q.id })">
+              <span class="n" x-text="q.pos"></span>
+              <span class="t"><span x-text="q.title"></span>
+                <span class="tag live" x-show="q.id === data.active && data.open">otwarte</span>
+                <span class="tag" x-show="q.id === data.active && !data.open">zamknięte</span>
+              </span>
+              <span class="c" x-text="q.answers"></span>
+            </button>
+          </template>
+        </div>
+        <button class="link" type="button" :disabled="!data.active" @click="act({ action: 'off' })">Wyłącz pytanie (ekran czekania)</button>
+
+        <h2 x-show="raw">Odpowiedzi <span x-text="raw ? '(' + raw.total + ')' : ''"></span></h2>
+        <template x-if="raw && raw.counts">
+          <div class="raw">
+            <template x-for="(n, i) in raw.counts" :key="i">
+              <div><b x-text="n"></b> <span x-text="raw.question.options[i]"></span></div>
+            </template>
+          </div>
+        </template>
+        <template x-if="raw && !raw.counts">
+          <div class="raw">
+            <template x-for="a in raw.answers" :key="a.who + a.at">
+              <div><small x-text="a.who"></small><span x-text="a.value"></span></div>
+            </template>
+          </div>
+        </template>
+      </div>
+    </template>
+  </section>
+</main>
+</body>
+</html>

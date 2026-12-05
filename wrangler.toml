@@ -1,3 +1,9 @@
 name = "patoarchitekci-io"
 pages_build_output_dir = "public"
 compatibility_date = "2025-01-01"
+
+# /ft: ankiety na żywo (docs/ft.md)
+[[d1_databases]]
+binding = "FT_DB"
+database_name = "fast-track"
+database_id = "30097286-45a4-4709-93c7-a94b9b94e69c"
