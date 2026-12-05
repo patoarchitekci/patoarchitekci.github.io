@@ -19,7 +19,7 @@ function randomId() {
 document.addEventListener('alpine:init', () => {
   Alpine.data('ft', () => ({
     nick: '', uid: '', draftNick: '',
-    question: null, open: false, mine: null,
+    question: null, open: false, mine: null, finished: false, ranking: null,
     text: '', picked: [], editing: false,
     sending: false, error: '', offline: false, timer: null,
 
@@ -34,6 +34,7 @@ document.addEventListener('alpine:init', () => {
     get tag() { return this.uid.slice(0, 4); },
     get view() {
       if (!this.loggedIn) return 'login';
+      if (this.finished) return 'end';
       if (!this.question) return 'wait';
       if (this.mine !== null && !this.editing) return 'sent';
       return this.open ? 'question' : 'closed';
@@ -62,7 +63,7 @@ document.addEventListener('alpine:init', () => {
       writeCookie('ft_nick', '', 0);
       writeCookie('ft_uid', '', 0);
       clearInterval(this.timer);
-      Object.assign(this, { nick: '', uid: '', draftNick: '', question: null, mine: null, text: '', picked: [], editing: false, error: '' });
+      Object.assign(this, { nick: '', uid: '', draftNick: '', question: null, mine: null, finished: false, ranking: null, text: '', picked: [], editing: false, error: '' });
     },
 
     start() {
@@ -79,6 +80,8 @@ document.addEventListener('alpine:init', () => {
         if (changed) { this.text = ''; this.picked = []; this.editing = false; this.error = ''; }
         this.question = data.question;
         this.open = data.open;
+        this.finished = Boolean(data.finished);
+        this.ranking = data.ranking || null;
         if (!this.sending && !this.editing) this.mine = data.mine;
         this.offline = false;
       } catch { this.offline = true; }

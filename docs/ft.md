@@ -38,7 +38,16 @@ Potem: `http://localhost:8799/ft/panel/`, klucz `dev`, przycisk „Utwórz tabel
 
 ## Akcje panelu (`POST /api/ft/admin`)
 
-`init`, `activate` (`id`), `next`, `open`, `close`, `off`, `options` (`id`, `options`), `wipe` (`confirm: "WIPE"`).
+`init`, `activate` (`id`), `next`, `open`, `close`, `off`, `finish`, `score`, `scores-clear`, `options` (`id`, `options`), `wipe` (`confirm: "WIPE"`).
+
+## Koniec i ranking
+
+- `finish` włącza ekran „Koniec pytań” z rankingiem: 10 pierwszych miejsc i miejsce tej osoby.
+- Włączenie dowolnego pytania wyłącza ekran końca.
+- Punkty przydziela się przez API: `{"action":"score","scores":[{"uid":"<32 znaki>","questionId":"co-robicie","points":3,"note":"..."}]}`.
+- Jedna ocena na osobę i pytanie. Ponowne wysłanie zastępuje poprzednią, więc ocenianie można powtarzać.
+- `uid` każdej odpowiedzi zwraca `GET /api/ft/results?q=<id>`.
+- `questionId` może być też własną etykietą, na przykład `bonus`.
 
 ## Zasady
 

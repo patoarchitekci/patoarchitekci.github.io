@@ -49,6 +49,13 @@
           </template>
         </div>
         <button class="link" type="button" :disabled="!data.active" @click="act({ action: 'off' })">Wyłącz pytanie (ekran czekania)</button>
+        <button class="btn ghost" type="button" @click="act({ action: 'finish' })" x-text="data.finished ? 'Ekran końca jest włączony' : 'Koniec: pokaż ranking'"></button>
+        <h2 x-show="data.ranking.length">Ranking</h2>
+        <ol class="rank">
+          <template x-for="r in data.ranking" :key="r.uid">
+            <li><span class="n" x-text="r.place"></span><span class="t" x-text="r.who"></span><span class="c" x-text="r.points"></span></li>
+          </template>
+        </ol>
 
         <h2 x-show="raw">Odpowiedzi <span x-text="raw ? '(' + raw.total + ')' : ''"></span></h2>
         <template x-if="raw && raw.counts">

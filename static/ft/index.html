@@ -86,6 +86,25 @@
     <p class="hint">To pytanie jest już zamknięte. Zaraz będzie następne.</p>
   </section>
 
+  <!-- 6. koniec i ranking -->
+  <section class="view" x-show="view === 'end'">
+    <span class="pill">Koniec pytań</span>
+    <h2>To już wszystko. Dzięki!</h2>
+    <template x-if="ranking && ranking.me">
+      <div class="mine me">Twoje miejsce: <b x-text="ranking.me.place"></b> · punkty: <b x-text="ranking.me.points"></b></div>
+    </template>
+    <template x-if="ranking && ranking.top.length">
+      <ol class="rank">
+        <template x-for="r in ranking.top" :key="r.who">
+          <li :class="{ on: ranking.me && r.who === nick + ' #' + tag }">
+            <span class="n" x-text="r.place"></span><span class="t" x-text="r.who"></span><span class="c" x-text="r.points"></span>
+          </li>
+        </template>
+      </ol>
+    </template>
+    <p class="hint" x-show="!ranking || !ranking.top.length">Ranking pojawi się za chwilę.</p>
+  </section>
+
   <p class="err" x-show="offline && loggedIn" role="status">Brak połączenia. Próbuję dalej...</p>
 </main>
 </body>

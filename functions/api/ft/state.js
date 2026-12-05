@@ -1,10 +1,19 @@
-import { json, identity, publicQuestion } from '../../../lib/ft/shared.js';
+import { json, identity, publicQuestion, ranking } from '../../../lib/ft/shared.js';
 
 // GET /api/ft/state: the active question and this person's answer to it.
 export async function onRequestGet({ request, env }) {
   if (!env.FT_DB) return json({ error: 'no database' }, 503);
-  const state = await env.FT_DB.prepare('SELECT question_id, is_open FROM ft_state WHERE id = 1').first().catch(() => null);
-  if (!state || !state.question_id) return json({ question: null, open: false, mine: null });
+  const state = await env.FT_DB.prepare('SELECT * FROM ft_state WHERE id = 1').first().catch(() => null);
+  if (state && state.finished) {
+    const { uid } = identity(request);
+    const r = await ranking(env.FT_DB, 10);
+    const me = uid ? r.all.find((x) => x.uid === uid) : null;
+    return json({
+      question: null, open: false, mine: null, finished: true,
+      ranking: { top: r.top.map(({ place, points, who }) => ({ place, points, who })), me: me ? { place: me.place, points: me.points } : null, people: r.all.length },
+    });
+  }
+  if (!state || !state.question_id) return json({ question: null, open: false, mine: null, finished: false });
 
   const row = await env.FT_DB.prepare('SELECT * FROM ft_questions WHERE id = ?').bind(state.question_id).first();
   const { uid } = identity(request);
@@ -14,5 +23,5 @@ export async function onRequestGet({ request, env }) {
       .bind(row.id, uid).first();
     if (a) mine = JSON.parse(a.value);
   }
-  return json({ question: publicQuestion(row), open: Boolean(state.is_open), mine });
+  return json({ question: publicQuestion(row), open: Boolean(state.is_open), mine, finished: false });
 }

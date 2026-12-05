@@ -17,7 +17,7 @@ export async function onRequestGet({ request, env }) {
   ).bind(qid, since).all();
 
   const question = publicQuestion(row);
-  const answers = results.map((r) => ({ who: `${r.nick} #${r.uid.slice(0, 4)}`, value: JSON.parse(r.value), at: r.updated_at }));
+  const answers = results.map((r) => ({ uid: r.uid, who: `${r.nick} #${r.uid.slice(0, 4)}`, value: JSON.parse(r.value), at: r.updated_at }));
   let counts = null;
   if (question.type !== 'open' && !since) {
     counts = question.options.map(() => 0);
