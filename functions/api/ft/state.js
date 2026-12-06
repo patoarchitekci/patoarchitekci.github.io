@@ -1,4 +1,4 @@
-import { json, identity, publicQuestion, ranking } from '../../../lib/ft/shared.js';
+import { json, identity, publicQuestion, ranking, deadline, isOpen, GRACE_SECONDS } from '../../../lib/ft/shared.js';
 
 // GET /api/ft/state: the active question and this person's answer to it.
 export async function onRequestGet({ request, env }) {
@@ -23,5 +23,12 @@ export async function onRequestGet({ request, env }) {
       .bind(row.id, uid).first();
     if (a) mine = JSON.parse(a.value);
   }
-  return json({ question: publicQuestion(row), open: Boolean(state.is_open), mine, finished: false });
+  // Timer: both values are server time in ms, so the phone only needs the difference to its own clock.
+  // The question closes by itself at endsAt.
+  const now = Date.now();
+  const open = isOpen(state, row, now);
+  return json({
+    question: publicQuestion(row), open, mine, finished: false,
+    now, endsAt: open ? deadline(state, row) : null, total: row ? row.seconds + GRACE_SECONDS : null,
+  });
 }

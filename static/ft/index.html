@@ -46,6 +46,9 @@
     <template x-if="question">
       <div>
         <span class="pill" x-text="'Pytanie ' + question.pos"></span>
+        <div class="tm" x-show="open && left !== null" role="timer" :aria-label="'Zostało ' + clock">
+          <div class="tm-t"><i :style="'transform:scaleX(' + fill + ')'"></i></div><b x-text="clock"></b>
+        </div>
         <h2 x-text="question.text"></h2>
 
         <div x-show="question.type === 'open'">
@@ -76,6 +79,9 @@
     <h2>Mamy to. Dzięki!</h2>
     <p class="hint" style="margin:0">Twoja odpowiedź:</p>
     <div class="mine" x-text="mineText"></div>
+    <div class="tm wide" x-show="open && left !== null" role="timer" :aria-label="'Zostało ' + clock">
+      <div class="tm-t"><i :style="'transform:scaleX(' + fill + ')'"></i></div><b x-text="clock"></b>
+    </div>
     <button class="btn ghost" type="button" x-show="open" @click="edit()">Zmień odpowiedź</button>
     <p class="hint">Patrz na ekran na sali.</p>
   </section>

@@ -22,6 +22,7 @@ document.addEventListener('alpine:init', () => {
     question: null, open: false, mine: null, finished: false, ranking: null,
     text: '', picked: [], editing: false,
     sending: false, error: '', offline: false, timer: null,
+    endsAt: null, total: null, skew: 0, left: null, ticker: null, // timer: server end time, server clock minus phone clock, ms left
 
     init() {
       this.nick = readCookie('ft_nick');
@@ -44,6 +45,20 @@ document.addEventListener('alpine:init', () => {
       if (this.question.type === 'open') return this.text.trim().length > 0;
       return this.picked.length >= 1;
     },
+    get clock() {
+      if (this.left === null) return '';
+      const s = Math.ceil(this.left / 1000);
+      return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    },
+    get fill() {
+      if (this.left === null || !this.total) return 0;
+      return Math.min(1, Math.max(0, 1 - this.left / (this.total * 1000)));
+    },
+    tick() {
+      this.left = this.endsAt === null ? null : Math.max(0, this.endsAt - (Date.now() + this.skew));
+      // Time is up: show the closed screen at once, the next poll confirms it.
+      if (this.left === 0 && this.open) { this.open = false; this.editing = false; }
+    },
     get mineText() {
       if (this.mine === null || !this.question) return '';
       if (this.question.type === 'open') return this.mine;
@@ -62,14 +77,16 @@ document.addEventListener('alpine:init', () => {
     logout() {
       writeCookie('ft_nick', '', 0);
       writeCookie('ft_uid', '', 0);
-      clearInterval(this.timer);
-      Object.assign(this, { nick: '', uid: '', draftNick: '', question: null, mine: null, finished: false, ranking: null, text: '', picked: [], editing: false, error: '' });
+      clearInterval(this.timer); clearInterval(this.ticker);
+      Object.assign(this, { endsAt: null, left: null, nick: '', uid: '', draftNick: '', question: null, mine: null, finished: false, ranking: null, text: '', picked: [], editing: false, error: '' });
     },
 
     start() {
       this.poll();
       clearInterval(this.timer);
       this.timer = setInterval(() => { if (!document.hidden) this.poll(); }, 3000);
+      clearInterval(this.ticker);
+      this.ticker = setInterval(() => this.tick(), 250);
     },
     async poll() {
       try {
@@ -82,6 +99,10 @@ document.addEventListener('alpine:init', () => {
         this.open = data.open;
         this.finished = Boolean(data.finished);
         this.ranking = data.ranking || null;
+        this.endsAt = typeof data.endsAt === 'number' ? data.endsAt : null;
+        this.total = data.total || null;
+        if (typeof data.now === 'number') this.skew = data.now - Date.now();
+        this.tick();
         if (!this.sending && !this.editing) this.mine = data.mine;
         this.offline = false;
       } catch { this.offline = true; }

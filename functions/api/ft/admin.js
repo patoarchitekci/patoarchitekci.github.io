@@ -1,4 +1,4 @@
-import { json, isAdmin, publicQuestion, ranking, SCHEMA, SEED, UPGRADES, QID_RE, UID_RE } from '../../../lib/ft/shared.js';
+import { json, isAdmin, publicQuestion, ranking, deadline, isOpen, SCHEMA, SEED, UPGRADES, QID_RE, UID_RE } from '../../../lib/ft/shared.js';
 
 async function overview(db) {
   const state = await db.prepare('SELECT * FROM ft_state WHERE id = 1').first();
@@ -6,8 +6,10 @@ async function overview(db) {
   const { results: counts } = await db.prepare('SELECT question_id, COUNT(*) AS n FROM ft_answers GROUP BY question_id').all();
   const people = await db.prepare('SELECT COUNT(DISTINCT uid) AS n FROM ft_answers').first();
   const byId = Object.fromEntries(counts.map((c) => [c.question_id, c.n]));
+  const active = questions.find((q) => q.id === state?.question_id) || null;
   return {
-    active: state?.question_id || null, open: Boolean(state?.is_open), changedAt: state?.changed_at || null,
+    active: state?.question_id || null, open: isOpen(state, active), changedAt: state?.changed_at || null, openedAt: state?.opened_at || null,
+    endsAt: deadline(state, active),
     people: people?.n || 0, finished: Boolean(state?.finished),
     ranking: (await ranking(db, 20)).top,
     questions: questions.map((q) => ({ ...publicQuestion(q), answers: byId[q.id] || 0 })),
@@ -29,9 +31,10 @@ export async function onRequestPost({ request, env }) {
   let body;
   try { body = await request.json(); } catch { return json({ error: 'bad json' }, 400); }
   const now = new Date().toISOString();
-  // Choosing a question always leaves the end screen.
+  // Choosing a question always leaves the end screen. Opening it starts the participant timer.
   const setState = (qid, open) =>
-    db.prepare('UPDATE ft_state SET question_id = ?, is_open = ?, finished = 0, changed_at = ? WHERE id = 1').bind(qid, open ? 1 : 0, now).run();
+    db.prepare('UPDATE ft_state SET question_id = ?, is_open = ?, finished = 0, changed_at = ?, opened_at = ? WHERE id = 1')
+      .bind(qid, open ? 1 : 0, now, open ? now : null).run();
 
   switch (body?.action) {
     case 'init': {
@@ -50,9 +53,13 @@ export async function onRequestPost({ request, env }) {
       await setState(q.id, true);
       break;
     }
-    case 'open':
+    case 'open': {
+      // Opening again restarts the timer.
+      await db.prepare('UPDATE ft_state SET is_open = 1, changed_at = ?, opened_at = ? WHERE id = 1').bind(now, now).run();
+      break;
+    }
     case 'close': {
-      await db.prepare('UPDATE ft_state SET is_open = ?, changed_at = ? WHERE id = 1').bind(body.action === 'open' ? 1 : 0, now).run();
+      await db.prepare('UPDATE ft_state SET is_open = 0, changed_at = ? WHERE id = 1').bind(now).run();
       break;
     }
     case 'next': {

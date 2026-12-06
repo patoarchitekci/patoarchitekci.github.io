@@ -60,3 +60,8 @@ textarea{min-height:150px;resize:vertical}
 .rank .n{flex:none;width:30px;font:700 20px Tomorrow,sans-serif}
 .rank .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rank .c{flex:none;font:700 20px Tomorrow,sans-serif}
+.tm{display:flex;align-items:center;gap:14px;margin:16px 0 4px}
+.tm.wide{width:100%}
+.tm-t{flex:1;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.tm-t i{display:block;height:100%;background:var(--orange);transform-origin:left center;transition:transform .25s linear}
+.tm b{flex:none;min-width:58px;text-align:right;font:600 24px/1 Tomorrow,sans-serif;font-variant-numeric:tabular-nums}

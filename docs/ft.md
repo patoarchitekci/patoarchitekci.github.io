@@ -40,6 +40,8 @@ Potem: `http://localhost:8799/ft/panel/`, klucz `dev`, przycisk „Utwórz tabel
 
 `init`, `activate` (`id`), `next`, `open`, `close`, `off`, `finish`, `score`, `scores-clear`, `options` (`id`, `options`), `wipe` (`confirm: "WIPE"`).
 
+Minutnik w aplikacji: `activate`, `next` i `open` zapisują czas otwarcia pytania (`ft_state.opened_at`). `GET /api/ft/state` zwraca `now` i `endsAt` (czas serwera w ms, `endsAt` = otwarcie + `seconds` pytania). Telefon liczy różnicę do własnego zegara i odlicza. Telefon dostaje czas pytania plus 15 sekund zapasu (`GRACE_SECONDS`), bo minutnik na slajdzie startuje ręcznie chwilę później. Po zerze pytanie zamyka się samo: `state` zwraca `open: false`, a `answer` odrzuca odpowiedź (2 s tolerancji na wolną sieć). `open` otwiera je ponownie z nowym czasem.
+
 ## Koniec i ranking
 
 - `finish` włącza ekran „Koniec pytań” z rankingiem: 10 pierwszych miejsc i miejsce tej osoby.
