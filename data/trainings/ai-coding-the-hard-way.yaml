@@ -91,8 +91,8 @@ benefits:
     description: "Hasła poza kodem i czatem, minimalne uprawnienia agenta, wdrożenie tylko przez pipeline"
 
 # Organizacja
-price_net: 1625.20
-price_gross: 1999.00
+price_net: 1787.00
+price_gross: 2198.01
 currency: "PLN"
 purchase_url: "https://cart.easy.tools/checkout/patoarchitekci/ai-coding-the-hard-way"
 product_id: "prod_VgSBviuaV3wdm9"
